@@ -1,0 +1,24 @@
+#!/bin/sh
+# Usage: ./run lesson1/examples            run the examples
+#        ./run lesson1/test                test lesson1/exercise.kk
+#        ./run --solution lesson1/test     test lesson1/solution.kk instead
+# Compiles and runs a Koka file, hiding noisy compiler/linker messages.
+koka_run() {
+  koka -v0 --console=raw -i. -e "$1" 2>&1 | grep -v -e '^ld: warning' -e '^vfs:'
+}
+
+if [ "$1" = "--solution" ]; then
+  # test.kk imports lessonN/exercise. Build a copy of the tree under
+  # .koka/ where lessonN/exercise.kk is the solution, and run it there.
+  f="${2%.kk}"
+  lesson="${f%%/*}"
+  tree=.koka/solution-tree
+  mkdir -p "$tree/$lesson"
+  cp -R lib "$tree/"
+  cp "$f.kk" "$tree/$f.kk"
+  sed "s|^module $lesson/solution\$|module $lesson/exercise|" \
+    "$lesson/solution.kk" > "$tree/$lesson/exercise.kk"
+  cd "$tree" && koka_run "$f.kk"
+else
+  koka_run "${1%.kk}.kk"
+fi
